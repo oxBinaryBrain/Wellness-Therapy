@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aurai - Always-On Wellness Companion</title>
+
+  <!-- Inter from Google Fonts (only weights actually used: 400, 500) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- Askan Light from onlinewebfonts -->
+  <link rel="stylesheet" href="https://db.onlinewebfonts.com/c/304a6edcec9f8858eeaafc2ac18243f4?family=Askan+Light" />
+
+  <!-- Tailwind config MUST be defined BEFORE the CDN loads so the JIT picks up custom fontFamily.
+       The Play CDN watches the bare global `tailwind.config`. -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            askan: ['"Askan Light"', 'serif'],
+            inter: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lenis: smooth scroll. Loaded as a defer module so it doesn't block first paint. -->
+  <script defer src="https://unpkg.com/lenis@1.1.20/dist/lenis.min.js"></script>
+
+  <!-- Always reload at the top (hero), never at the previous scroll position. -->
+  <script>
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.addEventListener('beforeunload', () => window.scrollTo(0, 0));
+    window.scrollTo(0, 0);
+  </script>
+
+  <style>
+    body { font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; background: #ffffff; }
+    html.lenis, html.lenis body { height: auto; }
+    .lenis.lenis-smooth { scroll-behavior: auto !important; }
+    .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+    .lenis.lenis-stopped { overflow: hidden; }
+    .lenis.lenis-scrolling iframe { pointer-events: none; }
+
+    /* ============ FOCUS STATES (a11y) ============ */
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 2px solid var(--ink, #0a0a0a);
+      outline-offset: 3px;
+      border-radius: inherit;
+    }
+    /* Hero sits on a video — black focus ring is invisible there. Switch to white. */
+    section.hero-focus-scope a:focus-visible,
+    section.hero-focus-scope button:focus-visible {
+      outline-color: #ffffff;
+    }
+
+    /* ============ DESIGN TOKENS (light) ============ */
+    :root {
+      --line:        rgba(10, 10, 10, 0.07);
+      --line-soft:   rgba(10, 10, 10, 0.05);
+      --panel:       rgba(255, 255, 255, 0.72);
+      --panel-hover: rgba(255, 255, 255, 0.92);
+      --ring:        rgba(10, 10, 10, 0.08);
+      --ring-soft:   rgba(10, 10, 10, 0.14);
+      --ink:         #0a0a0a;
+      --ink-soft:    rgba(10, 10, 10, 0.62);
+      --ink-mute:    rgba(10, 10, 10, 0.40);
+      --ink-faint:   rgba(10, 10, 10, 0.20);
+    }
+
+    /* ============ GLASS PANEL DNA (light) ============ */
+    .glass-panel {
+      position: relative;
+      background: var(--panel);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      border: 1px solid var(--ring);
+      border-radius: 1.25rem;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.6),
+        0 1px 2px rgba(10, 10, 10, 0.04),
+        0 12px 32px -16px rgba(10, 10, 10, 0.10);
+      transition: background 400ms ease, border-color 400ms ease, transform 600ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 400ms ease;
+      isolation: isolate;
+      overflow: hidden;
+    }
+    .glass-panel::before {
+      content: "";
+      position: absolute; inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(180deg, rgba(255,255,255,0.5), rgba(255,255,255,0) 35%);
+      pointer-events: none;
+      z-index: -1;
+    }
+    .glass-panel:hover {
+      background: var(--panel-hover);
+      border-color: var(--ring-soft);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.8),
+        0 2px 4px rgba(10, 10, 10, 0.05),
+        0 24px 48px -20px rgba(10, 10, 10, 0.14);
+    }
+    .glass-pill {
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--ring);
+      color: var(--ink);
+    }
+    .section-divider { border-top: 1px solid var(--line); }
+
+    /* ============ TYPOGRAPHY SCALE ============ */
+    .display-xl { font-family: 'Askan Light', serif; font-weight: 300; letter-spacing: -0.02em; line-height: 0.95; color: var(--ink); }
+    .display-lg { font-family: 'Askan Light', serif; font-weight: 300; letter-spacing: -0.02em; line-height: 1.02; color: var(--ink); }
+    .display-md { font-family: 'Askan Light', serif; font-weight: 300; letter-spacing: -0.015em; line-height: 1.05; color: var(--ink); }
+
+    .eyebrow {
+      font-size: 0.6875rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      font-weight: 500;
+    }
+
+    .body-ink   { color: var(--ink-soft); }
+    .body-mute  { color: var(--ink-mute); }
+    .body-faint { color: var(--ink-faint); }
+
+    /* ============ REVEAL ANIMATIONS ============ */
+    @media (prefers-reduced-motion: no-preference) {
+      .reveal { opacity: 0; transform: translateY(28px); transition: opacity 900ms cubic-bezier(0.16,1,0.3,1), transform 900ms cubic-bezier(0.16,1,0.3,1); }
+      .reveal.is-visible { opacity: 1; transform: translateY(0); }
+
+      .reveal-stagger > * { opacity: 0; transform: translateY(20px); transition: opacity 700ms cubic-bezier(0.16,1,0.3,1), transform 700ms cubic-bezier(0.16,1,0.3,1); }
+      .reveal-stagger.is-visible > * { opacity: 1; transform: translateY(0); }
+      .reveal-stagger.is-visible > *:nth-child(1) { transition-delay: 0ms; }
+      .reveal-stagger.is-visible > *:nth-child(2) { transition-delay: 80ms; }
+      .reveal-stagger.is-visible > *:nth-child(3) { transition-delay: 160ms; }
+      .reveal-stagger.is-visible > *:nth-child(4) { transition-delay: 240ms; }
+      .reveal-stagger.is-visible > *:nth-child(5) { transition-delay: 320ms; }
+      .reveal-stagger.is-visible > *:nth-child(6) { transition-delay: 400ms; }
+
+      .num-rise { opacity: 0; transform: translateY(48px); transition: opacity 1000ms cubic-bezier(0.16,1,0.3,1), transform 1000ms cubic-bezier(0.16,1,0.3,1); }
+      .num-rise.is-visible { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ============ SCROLL-LINKED WORD SHIFT ============ */
+    .scroll-phrase { display: block; }
+    @supports (animation-timeline: view()) {
+      @media (prefers-reduced-motion: no-preference) {
+        .scroll-phrase {
+          animation: phraseFade linear both;
+          animation-timeline: view();
+          animation-range: entry 0% cover 35%;
+        }
+        .scroll-phrase:nth-child(2) { animation-range: entry 25% cover 60%; }
+        .scroll-phrase:nth-child(3) { animation-range: entry 50% cover 85%; }
+        @keyframes phraseFade {
+          from { opacity: 0.20; transform: translateY(40px); }
+          to   { opacity: 1;    transform: translateY(0); }
+        }
+      }
+    }
+
+    /* ============ MARQUEE ============ */
+    .marquee {
+      display: flex;
+      gap: 3rem;
+      width: max-content;
+      animation: marquee 60s linear infinite;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .marquee { animation: none; }
+    }
+
+    /* ============ STAT TILES ============ */
+    .stat-tile {
+      position: relative;
+      padding: 1.75rem 1.5rem;
+      border-radius: 1.25rem;
+      background: var(--panel);
+      border: 1px solid var(--ring);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.6),
+        0 1px 2px rgba(10, 10, 10, 0.04);
+      overflow: hidden;
+    }
+    .stat-tile::after {
+      content: "";
+      position: absolute; left: 1.5rem; right: 1.5rem; bottom: 1.25rem;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(10,10,10,0.18), transparent);
+    }
+
+    /* ============ NOT-CARD ============ */
+    .not-card {
+      position: relative;
+      padding: 2rem;
+      border-radius: 1.25rem;
+      background: var(--panel);
+      border: 1px solid var(--ring);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.6),
+        0 1px 2px rgba(10, 10, 10, 0.04);
+      overflow: hidden;
+    }
+    .not-card .x-mark {
+      position: absolute;
+      top: 1.25rem; right: 1.5rem;
+      color: var(--ink-faint);
+      font-family: 'Askan Light', serif;
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+    .not-card .not-label {
+      display: block;
+      font-size: 0.6875rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      margin-bottom: 1.5rem;
+    }
+
+    /* ============ CTA BUTTONS ============ */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.875rem 1.5rem;
+      border-radius: 9999px;
+      background: var(--ink);
+      color: #fff;
+      font-weight: 500;
+      font-size: 0.875rem;
+      transition: transform 200ms ease, background 200ms ease, box-shadow 200ms ease;
+      box-shadow: 0 8px 24px -8px rgba(10, 10, 10, 0.30);
+    }
+    .btn-primary:hover { background: #1a1a1a; transform: translateY(-1px); box-shadow: 0 12px 28px -8px rgba(10, 10, 10, 0.40); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.875rem 1.5rem;
+      border-radius: 9999px;
+      color: var(--ink-soft);
+      font-size: 0.875rem;
+      border: 1px solid var(--ring);
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: color 200ms ease, border-color 200ms ease;
+    }
+    .btn-ghost:hover { color: var(--ink); border-color: var(--ring-soft); }
+
+    .arrow-right { display: inline-block; transition: transform 300ms cubic-bezier(0.16,1,0.3,1); }
+    .group:hover .arrow-right { transform: translateX(4px); }
+
+    /* ============ FORM (light) ============ */
+    .form-shell {
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid var(--ring);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 1px 2px rgba(10, 10, 10, 0.04);
+    }
+    .form-shell input { color: var(--ink); }
+    .form-shell input::placeholder { color: var(--ink-mute); }
+    .form-shell button {
+      background: var(--ink);
+      color: #fff;
+    }
+    .form-shell button:hover { background: #1a1a1a; }
+  </style>
+</head>
+<body class="font-inter bg-white text-neutral-900">
+  <main>
+    <!-- Hero Section: single full-viewport section (left untouched) -->
+    <section class="hero-focus-scope relative w-screen h-screen overflow-hidden">
+
+      <video
+        class="absolute inset-0 w-full h-full object-cover object-[80%_center] md:object-right lg:object-center"
+        autoplay
+        muted
+        playsinline
+        preload="metadata"
+        aria-hidden="true"
+      >
+        <source
+          src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260618_174853_aac61aa2-0f3f-4cf1-bc78-7f657dd11164.mp4"
+          type="video/mp4"
+        />
+      </video>
+
+      <div class="absolute inset-0 z-10 flex flex-col px-4 sm:px-10 lg:px-12 py-4 sm:py-8">
+
+        <!-- Scrim: keeps the headline + form readable against any frame of the video. -->
+        <div class="absolute inset-0 bg-gradient-to-r from-black/55 via-black/25 to-transparent pointer-events-none" aria-hidden="true"></div>
+
+        <nav class="relative flex items-center justify-between w-full">
+
+          <div class="bg-black/20 backdrop-blur-md rounded-2xl border border-white/10 px-4 py-2.5 sm:px-6 sm:py-4 flex items-center">
+
+            <svg
+              class="w-5 h-5 sm:w-7 sm:h-7 text-white shrink-0"
+              viewBox="0 0 256 256"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M 228 0 C 172.772 0 128 44.772 128 100 L 128 0 L 0 0 L 0 28 C 0 83.228 44.772 128 100 128 L 0 128 L 0 256 L 28 256 C 83.228 256 128 211.228 128 156 L 128 256 L 256 256 L 256 228 C 256 172.772 211.228 128 156 128 L 256 128 L 256 0 Z" />
+            </svg>
+
+            <span class="font-askan text-white text-base sm:text-xl tracking-wide ml-2 sm:ml-3">
+              Aurai
+            </span>
+
+            <button
+              id="menuBtn"
+              type="button"
+              class="sm:hidden ml-4 sm:ml-32 md:ml-64 lg:ml-96 text-white shrink-0 inline-flex items-center justify-center"
+              aria-label="Toggle menu"
+              aria-expanded="false"
+              aria-controls="mobileMenu"
+            >
+              <svg id="menuIcon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+              <svg id="closeIcon" class="hidden" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="6" y1="6" x2="18" y2="18" />
+                <line x1="6" y1="18" x2="18" y2="6" />
+              </svg>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            data-join
+            class="hidden sm:block bg-white text-gray-900 font-medium text-sm px-6 py-3 rounded-full hover:bg-white/90 transition"
+          >
+            Join the list
+          </button>
+        </nav>
+
+        <div
+          id="mobileMenu"
+          role="menu"
+          aria-label="Main navigation"
+          class="hidden sm:hidden absolute top-[4.5rem] left-4 right-4 glass-panel z-20 p-5"
+        >
+          <a href="#practice" class="block text-neutral-900 py-2 text-sm" data-menu-link>Practice</a>
+          <a href="#method" class="block text-neutral-900 py-2 text-sm" data-menu-link>Method</a>
+          <a href="#moments" class="block text-neutral-900 py-2 text-sm" data-menu-link>Moments</a>
+          <a href="#evidence" class="block text-neutral-900 py-2 text-sm" data-menu-link>Evidence</a>
+          <a href="#privacy" class="block text-neutral-900 py-2 text-sm" data-menu-link>Privacy</a>
+          <button
+            type="button"
+            data-join
+            class="w-full bg-neutral-900 text-white font-medium text-sm px-6 py-3 rounded-full mt-3"
+          >
+            Join the list
+          </button>
+        </div>
+
+        <div class="flex-1 sm:hidden"></div>
+
+        <div class="relative flex flex-col sm:flex-1 sm:flex-row sm:items-end sm:justify-between pb-4 sm:pb-12 lg:pb-16 sm:mt-auto gap-6 sm:gap-12">
+
+          <div class="flex flex-col gap-4 sm:gap-6 max-w-full sm:max-w-[60%]">
+
+            <h1 class="font-askan text-white text-[2rem] sm:text-[3.5rem] md:text-[4.5rem] lg:text-[5.5rem] leading-[1.05] tracking-tight max-w-[700px]">
+              Your calm is always within.
+            </h1>
+
+            <p class="text-white/70 text-xs sm:text-base md:text-lg max-w-[520px] leading-relaxed">
+              Aurai is your always-on wellness companion. Built by leading therapists, it brings you the care and clarity right when you need it.
+            </p>
+
+            <form
+              id="emailForm"
+              class="bg-black/30 backdrop-blur-md rounded-full border border-white/10 flex items-center relative max-w-md w-full mt-2"
+            >
+              <label for="emailInput" class="sr-only">Email address</label>
+              <input
+                id="emailInput"
+                type="email"
+                placeholder="Your email address"
+                required
+                class="flex-1 min-w-0 bg-transparent text-white placeholder-white/60 outline-none px-4 sm:px-6 py-3 sm:py-4 text-sm"
+              />
+              <button
+                type="submit"
+                class="absolute inset-y-1.5 right-1.5 bg-white text-gray-900 text-xs sm:text-sm font-medium px-3 sm:px-6 py-2 sm:py-3 rounded-full hover:bg-white/90 transition"
+              >
+                Join the list
+              </button>
+            </form>
+
+            <div class="flex sm:hidden flex-wrap gap-2 mt-2">
+              <span class="bg-black/30 backdrop-blur-md text-white text-xs px-3 py-1.5 rounded-full border border-white/10">Smart Therapy</span>
+              <span class="bg-black/30 backdrop-blur-md text-white text-xs px-3 py-1.5 rounded-full border border-white/10">Real-time Healing</span>
+              <span class="bg-black/30 backdrop-blur-md text-white text-xs px-3 py-1.5 rounded-full border border-white/10">Insights into outcomes</span>
+            </div>
+          </div>
+
+          <div class="hidden sm:flex flex-col items-end gap-2 self-end">
+            <span class="bg-black/30 backdrop-blur-md text-white text-xs sm:text-sm px-4 py-2 rounded-full border border-white/10">Smart Therapy</span>
+            <span class="bg-black/30 backdrop-blur-md text-white text-xs sm:text-sm px-4 py-2 rounded-full border border-white/10">Real-time Healing</span>
+            <span class="bg-black/30 backdrop-blur-md text-white text-xs sm:text-sm px-4 py-2 rounded-full border border-white/10">Insights into outcomes</span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- ================= SECTIONS ================= -->
+
+    <!-- ===== Section 1: Practice (credibility) ===== -->
+    <section
+      id="practice"
+      class="relative w-full overflow-hidden"
+    >
+      <div class="mx-auto max-w-7xl px-4 sm:px-10 lg:px-12 py-24 sm:py-32 lg:py-40 flex flex-col gap-12 sm:gap-16">
+
+        <div class="flex flex-col gap-6 sm:gap-8 max-w-[900px]">
+          <span class="eyebrow reveal">01 / The practice</span>
+          <h2 class="display-lg text-[2.25rem] sm:text-[3.5rem] lg:text-[5rem] reveal">
+            Built on the work<br>that happens in the room.
+          </h2>
+          <p class="text-neutral-700 text-base sm:text-lg md:text-xl leading-relaxed max-w-[640px] reveal">
+            Aurai was shaped by clinicians who have spent decades in the room, with the people, not the screens. Every prompt, every pause, every reframe is written for the moment after the session ends.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 reveal-stagger" id="practiceList">
+          <!-- practice cards rendered by script -->
+        </div>
+
+        <div class="flex flex-wrap gap-2 sm:gap-3 mt-4 reveal">
+          <span class="glass-pill text-xs sm:text-sm px-4 sm:px-5 py-2 sm:py-2.5 rounded-full">
+            Dr. M. Halberg, Clinical Lead
+          </span>
+          <span class="glass-pill text-xs sm:text-sm px-4 sm:px-5 py-2 sm:py-2.5 rounded-full">
+            CBT and ACT frameworks
+          </span>
+          <span class="glass-pill text-xs sm:text-sm px-4 sm:px-5 py-2 sm:py-2.5 rounded-full">
+            Reviewed every quarter
+          </span>
+          <span class="glass-pill text-xs sm:text-sm px-4 sm:px-5 py-2 sm:py-2.5 rounded-full">
+            HIPAA-aligned by design
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Section 2: Manifesto (oversized scroll-linked display) ===== -->
+    <section
+      class="relative w-full section-divider overflow-hidden"
+    >
+      <div class="mx-auto max-w-7xl px-4 sm:px-10 lg:px-12 py-32 sm:py-40 lg:py-56 flex flex-col gap-10">
+
+        <span class="eyebrow reveal">02 / What it is</span>
+
+        <h2 class="display-xl text-[3rem] sm:text-[5rem] lg:text-[8.5rem] max-w-[1200px]">
+          <span class="scroll-phrase">A companion</span>
+          <span class="scroll-phrase">that holds the background,</span>
+          <span class="scroll-phrase">then rises to the surface.</span>
+        </h2>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 mt-12 sm:mt-20">
+          <p class="lg:col-span-5 text-neutral-700 text-base sm:text-lg md:text-xl leading-relaxed max-w-[520px] reveal">
+            Most apps interrupt. Aurai attends. It stays in the room quietly, learns the rhythm of your week, and offers a single line of care exactly when you would have asked for one.
+          </p>
+          <p class="lg:col-span-6 lg:col-start-7 text-neutral-600 text-sm sm:text-base leading-relaxed max-w-[520px] reveal">
+            The model is small, deliberately. The copy is short, deliberately. The presence is steady, also deliberately. Wellness should not feel like another feed.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Section 3: Method (asymmetric bento) ===== -->
+    <section
+      id="method"
+      class="relative w-full section-divider overflow-hidden"
+    >
+      <div class="mx-auto max-w-7xl px-4 sm:px-10 lg:px-12 py-24 sm:py-32 lg:py-40 flex flex-col gap-12 sm:gap-16">
+
+        <div class="flex flex-col gap-6 sm:gap-8 max-w-[820px]">
+          <span class="eyebrow reveal">03 / The method</span>
+          <h2 class="display-lg text-[2.25rem] sm:text-[3.5rem] lg:text-[4.5rem] reveal">
+            Three movements,<br>repeated quietly.
+          </h2>
+          <p class="text-neutral-700 text-base sm:text-lg md:text-xl leading-relaxed max-w-[640px] reveal">
+            None of them are a task. None of them break the flow you are already in. They are the shape of a day lived with a little more care.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 reveal-stagger">
+          <article class="glass-panel lg:row-span-2 p-8 sm:p-10 lg:p-12 flex flex-col gap-8 justify-between min-h-[420px] lg:min-h-[560px] group">
+            <div class="flex flex-col gap-5 max-w-[520px]">
+              <span class="text-xs uppercase tracking-[0.22em] font-medium" style="color: var(--ink-mute);">
+                First movement
+              </span>
+              <h3 class="display-md text-3xl sm:text-4xl lg:text-[2.75rem]">
+                A morning that<br>begins softly.
+              </h3>
+              <p class="text-neutral-700 text-base sm:text-lg leading-relaxed">
+                Aurai opens with a check-in, not a to-do. You answer at your own pace, in your own words, and the day answers back.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <span class="glass-pill text-xs px-3 py-1.5 rounded-full">2 minutes</span>
+              <span class="glass-pill text-xs px-3 py-1.5 rounded-full">Voice or text</span>
+              <span class="glass-pill text-xs px-3 py-1.5 rounded-full">No streak, no score</span>
+            </div>
+          </article>
+
+          <article class="glass-panel p-8 sm:p-10 flex flex-col gap-4 group">
+            <span class="text-xs uppercase tracking-[0.22em] font-medium" style="color: var(--ink-mute);">
+              Second movement
+            </span>
+            <h3 class="font-askan text-2xl sm:text-3xl tracking-tight">
+              A midday that resets.
+            </h3>
+            <p class="text-neutral-700 text-base leading-relaxed">
+              A breath, a reframe, a name for the feeling. Three minutes between meetings to come back to yourself.
+            </p>
+          </article>
+
+          <article class="glass-panel p-8 sm:p-10 flex flex-col gap-4 group">
+            <span class="text-xs uppercase tracking-[0.22em] font-medium" style="color: var(--ink-mute);">
+              Third movement
+            </span>
+            <h3 class="font-askan text-2xl sm:text-3xl tracking-tight">
+              An evening that winds down.
+            </h3>
+            <p class="text-neutral-700 text-base leading-relaxed">
+              When thoughts race, the companion is already there. A soft close to the day, in your own time.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Section 4: Moments (split: sticky text + stacked cards) ===== -->
+    <section
+      id="moments"
+      class="relative w-full section-divider overflow-hidden"
+    >
+      <div class="mx-auto max-w-7xl px-4 sm:px-10 lg:px-12 py-24 sm:py-32 lg:py-40 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+
+        <div class="lg:col-span-5 flex flex-col gap-6 sm:gap-8 lg:sticky lg:top-24">
+          <span class="eyebrow reveal">04 / The moments</span>
+          <h2 class="display-lg text-[2.25rem] sm:text-[3.5rem] lg:text-[4.5rem] reveal">
+            Where the<br>feeling lives.
+          </h2>
+          <p class="text-neutral-700 text-base sm:text-lg leading-relaxed max-w-[480px] reveal">
+            Not on a schedule. Not when you ask. Aurai holds the background, then rises to the surface in the moments that matter most.
+          </p>
+          <div class="flex flex-wrap gap-2 reveal">
+            <span class="glass-pill text-xs px-3 py-1.5 rounded-full">Context-aware</span>
+            <span class="glass-pill text-xs px-3 py-1.5 rounded-full">Never intrusive</span>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 flex flex-col gap-3 sm:gap-4 reveal-stagger" id="momentsList">
+          <!-- moment cards rendered by script -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Section 5: Marquee (single permitted) ===== -->
+    <section class="relative w-full section-divider overflow-hidden py-12 sm:py-16">
+      <div class="marquee" id="marquee">
+        <!-- rendered by script -->
+      </div>
+    </section>
+
+    <!-- ===== Section 6: What it isn't (3 honest contrast cards) ===== -->
+    <section
+      id="not"
+      class="relative w-full section-divider overflow-hidden"
+    >
+      <div class="mx-auto max-w-7xl px-4 sm:px-10 lg:px-12 py-24 sm:py-32 lg:py-40 flex flex-col gap-12 sm:gap-16">
+
+        <div class="flex flex-col gap-6 sm:gap-8 max-w-[820px]">
+          <span class="eyebrow reveal">05 / What it is not</span>
+          <h2 class="display-lg text-[2.25rem] sm:text-[3.5rem] lg:text-[4.5rem] reveal">
+            What Aurai is not.
+          </h2>
+          <p class="text-neutral-700 text-base sm:text-lg md:text-xl leading-relaxed max-w-[640px] reveal">
+            The wellness space is crowded with promises. Here is the short list of things we are deliberately not building.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 reveal-stagger" id="notList">
+          <!-- contrast cards rendered by script -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Section 7: Evidence (oversized stat tiles + practitioner quote) ===== -->
+    <section
+      id="evidence"
+      class="relative w-full section-divider overflow-hidden"
+    >
+      <div class="mx-auto max-w-7xl px-4 sm:px-10 lg:px-12 py-24 sm:py-32 lg:py-40 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+
+        <div class="grid grid-cols-2 gap-4 sm:gap-5" id="statsList">
+          <!-- stat tiles rendered by script -->
+        </div>
+
+        <div class="flex flex-col gap-6 sm:gap-8 max-w-[600px]">
+          <span class="eyebrow reveal">06 / The evidence</span>
+          <h2 class="display-lg text-[2.25rem] sm:text-[3.5rem] lg:text-[4.5rem] reveal">
+            Measured gently,<br>not gamified.
+          </h2>
+          <p class="text-neutral-700 text-base sm:text-lg md:text-xl leading-relaxed reveal">
+            We track patterns, not performance. Aurai surfaces what it notices in your language, your sleep window, your week, and asks if it is helpful, never if it is impressive.
+          </p>
+
+          <figure class="glass-panel p-8 sm:p-10 flex flex-col gap-6 mt-4 reveal">
+            <svg width="32" height="22" viewBox="0 0 32 22" fill="none" aria-hidden="true" style="color: var(--ink-faint);">
+              <path d="M0 22V12.5C0 5.6 4.4 0.5 12 0L13.5 4.5C9 5.8 7 8.5 7 12H13V22H0ZM19 22V12.5C19 5.6 23.4 0.5 31 0L32.5 4.5C28 5.8 26 8.5 26 12H32V22H19Z" fill="currentColor"/>
+            </svg>
+            <blockquote class="font-askan text-xl sm:text-2xl lg:text-[1.75rem] leading-[1.35] tracking-tight">
+              The companion model works when it stops trying to be a coach. Aurai gets this. It listens, it reflects, and it waits.
+            </blockquote>
+            <figcaption class="flex items-center gap-3 pt-4 border-t border-black/5">
+              <span class="w-9 h-9 rounded-full bg-black/5 border border-black/10 flex items-center justify-center text-xs font-medium tracking-wide" style="color: var(--ink-soft);">
+                MH
+              </span>
+              <span class="text-neutral-700 text-sm">
+                Dr. M. Halberg, Clinical Lead
+              </span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Section 8: Privacy + CTA (full-width form) ===== -->
+    <section
+      id="privacy"
+      class="relative w-full section-divider overflow-hidden"
+    >
+      <div class="mx-auto max-w-7xl px-4 sm:px-10 lg:px-12 py-24 sm:py-32 lg:py-40 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-start">
+
+        <div class="flex flex-col gap-6 sm:gap-8 max-w-[600px]">
+          <span class="eyebrow reveal">07 / The privacy</span>
+          <h2 class="display-lg text-[2.25rem] sm:text-[3.5rem] lg:text-[4.5rem] reveal">
+            What you share<br>stays with you.
+          </h2>
+          <p class="text-neutral-700 text-base sm:text-lg md:text-xl leading-relaxed reveal">
+            Your words are encrypted on your device before they leave it. Nothing trains a model on what you say. You can export or delete the whole history in two taps.
+          </p>
+
+          <ul class="flex flex-col gap-4 sm:gap-5 mt-2 reveal-stagger" id="principlesList">
+            <!-- principles rendered by script -->
+          </ul>
+        </div>
+
+        <div class="glass-panel p-8 sm:p-10 lg:p-12 flex flex-col gap-6 sm:gap-8 lg:sticky lg:top-24 reveal">
+          <div class="flex items-center gap-3">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true"></span>
+            <span class="eyebrow">Now opening the first cohort</span>
+          </div>
+          <h3 class="display-md text-2xl sm:text-3xl lg:text-4xl max-w-[440px]">
+            Be the first to hear when the companion opens.
+          </h3>
+          <p class="text-neutral-700 text-base sm:text-lg leading-relaxed">
+            We are opening a small, quiet first cohort. No marketing. No drip campaigns. One email when it is your turn.
+          </p>
+
+          <form
+            id="emailForm"
+            class="form-shell rounded-full flex items-center relative max-w-md w-full mt-2"
+          >
+            <label for="emailInput" class="sr-only">Email address</label>
+            <input
+              id="emailInput"
+              type="email"
+              placeholder="Your email address"
+              required
+              class="flex-1 min-w-0 bg-transparent outline-none px-4 sm:px-6 py-3 sm:py-4 text-sm"
+            />
+            <button
+              type="submit"
+              class="absolute inset-y-1.5 right-1.5 text-xs sm:text-sm font-medium px-3 sm:px-6 py-2 sm:py-3 rounded-full transition"
+            >
+              Join the list
+            </button>
+          </form>
+
+          <p class="text-xs leading-relaxed" style="color: var(--ink-mute);">
+            By joining, you agree to receive a single email. We do not share your address.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Section 9: Closing display + footer ===== -->
+    <section class="relative w-full section-divider overflow-hidden">
+      <div class="mx-auto max-w-7xl px-4 sm:px-10 lg:px-12 py-32 sm:py-40 lg:py-56 flex flex-col gap-12 sm:gap-16">
+
+        <h2 class="display-xl text-[3rem] sm:text-[5.5rem] lg:text-[9rem] max-w-[1400px] reveal">
+          Quietly, when<br>you are ready.
+        </h2>
+
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-8 reveal">
+          <a href="#emailInput" class="btn-primary group">
+            <span>Join the list</span>
+            <span class="arrow-right">&rarr;</span>
+          </a>
+          <p class="text-sm max-w-[320px]" style="color: var(--ink-mute);">
+            One email when it is your turn. No drip campaigns, ever.
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-8 pt-12 sm:pt-16 border-t border-black/5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+            <div class="flex items-center gap-3">
+              <svg class="w-5 h-5 shrink-0" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" style="color: var(--ink);">
+                <path d="M 228 0 C 172.772 0 128 44.772 128 100 L 128 0 L 0 0 L 0 28 C 0 83.228 44.772 128 100 128 L 0 128 L 0 256 L 28 256 C 83.228 256 128 211.228 128 156 L 128 256 L 256 256 L 256 228 C 256 172.772 211.228 128 156 128 L 256 128 L 256 0 Z" />
+              </svg>
+              <span class="font-askan text-lg tracking-wide" style="color: var(--ink);">Aurai</span>
+            </div>
+            <div class="flex flex-col sm:flex-row flex-wrap gap-x-8 gap-y-2 text-sm" style="color: var(--ink-mute);">
+              <a href="#practice" class="hover:text-black transition">Practice</a>
+              <a href="#method"   class="hover:text-black transition">Method</a>
+              <a href="#moments"  class="hover:text-black transition">Moments</a>
+              <a href="#evidence" class="hover:text-black transition">Evidence</a>
+              <a href="#privacy"  class="hover:text-black transition">Privacy</a>
+            </div>
+          </div>
+          <span class="text-sm" style="color: var(--ink-faint);">&copy; 2026 Aurai</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      // === 0. Lenis smooth scroll ===
+      // Initialised only if the CDN script loaded and the user has not asked for reduced motion.
+      // Anchor clicks pass through Lenis's scrollTo so in-page nav stays smooth.
+      const initLenis = () => {
+        if (typeof Lenis === 'undefined') return null;
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduce) return null;
+        const lenis = new Lenis({
+          duration: 1.2,
+          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+          smoothWheel: true,
+          smoothTouch: false,
+          touchMultiplier: 2,
+        });
+        const raf = (time) => { lenis.raf(time); requestAnimationFrame(raf); };
+        requestAnimationFrame(raf);
+        // In-page anchors: scroll to target through Lenis for consistent feel.
+        document.querySelectorAll('a[href^="#"]').forEach((a) => {
+          a.addEventListener('click', (e) => {
+            const id = a.getAttribute('href');
+            if (id.length <= 1) return;
+            const target = document.querySelector(id);
+            if (!target) return;
+            e.preventDefault();
+            lenis.scrollTo(target, { offset: -80, lock: false });
+          });
+        });
+        return lenis;
+      };
+      // Lenis script is `defer` — wait for DOM ready then init.
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initLenis);
+      } else {
+        initLenis();
+      }
+
+      // === 1. Mobile menu ===
+      const menuBtn    = document.getElementById('menuBtn');
+      const menuIcon   = document.getElementById('menuIcon');
+      const closeIcon  = document.getElementById('closeIcon');
+      const mobileMenu = document.getElementById('mobileMenu');
+      const emailForm  = document.getElementById('emailForm');
+      const emailInput = document.getElementById('emailInput');
+
+      if (menuBtn && menuIcon && closeIcon && mobileMenu) {
+        let menuOpen = false;
+        const setMenu = (open) => {
+          menuOpen = open;
+          mobileMenu.classList.toggle('hidden', !open);
+          menuIcon.classList.toggle('hidden', open);
+          closeIcon.classList.toggle('hidden', !open);
+          menuBtn.setAttribute('aria-expanded', String(open));
+        };
+        menuBtn.addEventListener('click', () => setMenu(!menuOpen));
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && menuOpen) setMenu(false);
+        });
+        document.addEventListener('click', (e) => {
+          if (!menuOpen) return;
+          if (!mobileMenu.contains(e.target) && !menuBtn.contains(e.target)) setMenu(false);
+        });
+        mobileMenu.querySelectorAll('[data-menu-link]').forEach((link) => {
+          link.addEventListener('click', () => setMenu(false));
+        });
+      }
+
+      // === 2. Email form (placeholder until real backend) ===
+      if (emailForm && emailInput) {
+        emailForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          alert(emailInput.value);
+        });
+        document.querySelectorAll('[data-join]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const inMenu = mobileMenu && mobileMenu.contains(btn);
+            if (inMenu) setMenu(false);
+            emailInput.focus();
+            emailInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          });
+        });
+      }
+
+      // === 3. Render section data from arrays ===
+      // All "lists of cards" below come from data, not hand-rolled markup. Adding a card = adding
+      // an entry to the array, not duplicating an <article> block.
+
+      const moments = [
+        { title: 'Late evenings',         time: '21:00',   body: 'A soft check-in when the day is winding down but the mind is still running.' },
+        { title: 'After the call',        time: 'midday',  body: 'When a conversation lands heavier than expected, before you reply.' },
+        { title: 'Before sleep',          time: '23:00',   body: 'When the body is tired and the quiet is louder than it should be.' },
+        { title: 'In the pause',          time: '14:00',   body: 'Three minutes between meetings, on the walk to the next thing.' },
+        { title: 'The first morning',     time: '06:30',   body: 'When you wake up before the rest of the house does, and want company without noise.' }
+      ];
+
+      const contrasts = [
+        {
+          label: 'Not a streak',
+          title: 'No counter, no score',
+          body:  'There is no day seven. No achievement. Showing up counts the same whether you have done it once or a hundred times.'
+        },
+        {
+          label: 'Not a chatbot',
+          title: 'Less, not more',
+          body:  'Aurai does not optimize for conversation length. It will gladly say one line and let you sit with it.'
+        },
+        {
+          label: 'Not a clinical service',
+          title: 'Complement, not replace',
+          body:  'When something larger shows up, Aurai will tell you to talk to a person. It is a companion, not a clinician.'
+        }
+      ];
+
+      const stats = [
+        { value: '4.2k',   label: 'people on the quiet waitlist' },
+        { value: '1',      label: 'email, the day it opens' },
+        { value: '0',      label: 'ad pixels, ever' },
+        { value: '100%',   label: 'end-to-end, on your device' }
+      ];
+
+      const principles = [
+        { id: 1, text: 'On-device encryption before anything leaves the phone.' },
+        { id: 2, text: 'No model training on your words, ever.' },
+        { id: 3, text: 'Two-tap full export and full deletion of your history.' },
+        { id: 4, text: 'Clinically reviewed every quarter, never on a sprint cycle.' }
+      ];
+
+      const practice = [
+        {
+          num:   '01',
+          title: 'Therapist-authored prompts',
+          body:  'Every line of copy is reviewed by a licensed clinician before it ships. Nothing is generated in front of the user.'
+        },
+        {
+          num:   '02',
+          title: 'Built on frameworks that hold up',
+          body:  'Cognitive Behavioral Therapy and Acceptance and Commitment Therapy, the two approaches with the strongest evidence in everyday use.'
+        },
+        {
+          num:   '03',
+          title: 'Quiet by default',
+          body:  'No notifications you did not ask for. No celebration animations. No streak guilt. The companion waits for you to come to it.'
+        }
+      ];
+
+      const escape = (s) => String(s).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+
+      const renderList = (host, items, tpl) => {
+        const el = document.getElementById(host);
+        if (!el) return;
+        el.innerHTML = items.map(tpl).join('');
+      };
+
+      renderList('momentsList', moments, (m) => `
+        <article class="glass-panel p-6 sm:p-7 reveal">
+          <div class="flex items-baseline justify-between gap-4 mb-3">
+            <h3 class="font-askan text-lg sm:text-xl tracking-tight">${escape(m.title)}</h3>
+            <span class="text-xs tracking-widest shrink-0" style="color: var(--ink-mute);">${escape(m.time || '')}</span>
+          </div>
+          <p class="text-neutral-700 text-sm sm:text-base leading-relaxed">${escape(m.body)}</p>
+        </article>
+      `);
+
+      renderList('practiceList', practice, (c) => `
+        <article class="glass-panel p-6 sm:p-8 flex flex-col gap-4 min-h-[200px]">
+          <span class="font-askan text-3xl sm:text-4xl leading-none" style="color: var(--ink-faint);">${escape(c.num)}</span>
+          <h3 class="font-askan text-lg sm:text-xl tracking-tight">${escape(c.title)}</h3>
+          <p class="text-neutral-700 text-sm sm:text-base leading-relaxed">${escape(c.body)}</p>
+        </article>
+      `);
+
+      renderList('notList', contrasts, (c) => `
+        <article class="not-card flex flex-col gap-4 min-h-[260px]">
+          <span class="x-mark" aria-hidden="true">&times;</span>
+          <span class="not-label">${escape(c.label)}</span>
+          <h3 class="font-askan text-2xl sm:text-3xl tracking-tight">${escape(c.title)}</h3>
+          <p class="text-neutral-700 text-sm sm:text-base leading-relaxed">${escape(c.body)}</p>
+        </article>
+      `);
+
+      renderList('statsList', stats, (s) => `
+        <div class="stat-tile flex flex-col gap-3 num-rise">
+          <span class="font-askan text-4xl sm:text-5xl lg:text-6xl leading-[0.9] tracking-tight">${escape(s.value)}</span>
+          <span class="text-xs sm:text-sm leading-relaxed" style="color: var(--ink-mute);">${escape(s.label)}</span>
+        </div>
+      `);
+
+      renderList('principlesList', principles, (p) => `
+        <li class="flex items-start gap-4 pb-4 sm:pb-5 border-b border-black/5 last:border-b-0 last:pb-0">
+          <span class="font-askan text-sm tracking-widest shrink-0 mt-0.5" style="color: var(--ink-faint);">${escape(String(p.id).padStart(2, '0'))}</span>
+          <span class="text-sm sm:text-base leading-relaxed" style="color: var(--ink-soft);">${escape(p.text)}</span>
+        </li>
+      `);
+
+      // === Marquee (duplicated list so the loop is seamless) ===
+      const marqueeEl = document.getElementById('marquee');
+      if (marqueeEl) {
+        const word = (txt) => `
+          <span class="flex items-center gap-12 whitespace-nowrap">
+            <span class="font-askan text-3xl sm:text-4xl lg:text-5xl tracking-tight" style="color: var(--ink-faint);">${escape(txt)}</span>
+            <span class="text-2xl" style="color: var(--ink-faint);" aria-hidden="true">+</span>
+          </span>
+        `;
+        const phrases = [
+          'A companion, not a coach',
+          'Therapist-authored, never generated',
+          'Quiet by default',
+          'On-device encrypted',
+          'No streak, no score',
+          'Reviewed every quarter'
+        ];
+        marqueeEl.innerHTML = phrases.map(word).join('') + phrases.map(word).join('');
+      }
+
+      // === 4. Reveal-on-scroll (respects prefers-reduced-motion via the CSS guard) ===
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              e.target.classList.add('is-visible');
+              io.unobserve(e.target);
+            }
+          });
+        }, { threshold: 0.12 });
+        document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+      } else {
+        document.querySelectorAll('.reveal').forEach((el) => el.classList.add('is-visible'));
+      }
+    })();
+  </script>
+</body>
+</html>
